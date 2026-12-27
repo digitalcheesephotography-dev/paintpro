@@ -36,6 +36,13 @@ network is done, `done: true`. Set `done: true` on skipped or past-week posts.
 5. Upload page media as assets, write posts with `status: pending`.
 6. Finish with a short message linking the page, naming anything left out and why.
 
+## Choosing pictures
+- Match the picture to the subject (cabinet post gets cabinet photos, before and after when both exist).
+- New files come from the drop folder. Older job folders in Drive (job-named folders, `cabinets`) hold
+  usable photos; the owner asked for their own pictures to be matched to posts (2026-12-27).
+- Blur house numbers. Skip shots with people, reflections of people, mail or clutter.
+- Drive connector downloads stop at 10 MB; pick a smaller shot.
+
 ## Caption rules
 - Family owned, Hannibal NY, since 1978, BBB A+. Phone (315) 952-8259. https://ingersollpaintingllc.com
 - Area: Oswego, Fulton, Syracuse, Baldwinsville, Camillus, Auburn and nearby.

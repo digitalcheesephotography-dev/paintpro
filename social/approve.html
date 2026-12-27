@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ingersoll Post Approval</title>
+<meta name="claude:search" content="Weekly social media approval board. Read each post, fix the wording, then approve or skip it. Dark cards with large buttons for a phone.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600&display=swap');
+:root{--blue:#2baae1;--green:#2e8b1e;--red:#c0392b}
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:#fff;font:19px/1.35 'Barlow Condensed','Arial Narrow',sans-serif;padding:0 12px 130px}
+h1,h2{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:1px}
+h1{font-size:34px;padding:14px 0 0}
+#sum{color:#b8c2cc;padding-bottom:12px}
+#list{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));align-items:start;max-width:1100px}
+.card{background:#14171c;border:3px solid #2a2f37;border-radius:14px;padding:12px}
+.card.approved{border-color:var(--green)}.card.skipped{border-color:var(--red);opacity:.6}
+h2{font-size:28px;color:var(--blue)}
+.nets{color:#b8c2cc;margin-bottom:8px}
+img,video{display:block;width:100%;max-height:420px;object-fit:contain;background:#000;border-radius:8px}
+label{display:block;margin:10px 0 3px;color:var(--blue);font-weight:600}
+textarea,input{width:100%;background:#000;color:#fff;border:1px solid #3a414c;border-radius:8px;padding:9px;font:inherit}
+textarea{resize:vertical;field-sizing:content;min-height:80px}
+.row{display:flex;gap:8px;margin-top:10px}
+button{flex:1;min-height:54px;border:0;border-radius:12px;font:600 21px 'Barlow Condensed',sans-serif;color:#fff;background:#2a2f37}
+.ok{background:var(--green)}.no{background:var(--red)}
+.state{margin-top:8px;font-weight:600}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid #2a2f37;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+#all{width:100%;max-width:1100px;background:var(--blue);color:#000}
+#msg{color:#ffb4a8;padding:6px 0}
+</style>
+<h1>THIS WEEK'S POSTS</h1>
+<div id="sum">Loading...</div>
+<div id="msg"></div>
+<div id="list"></div>
+<div id="bar"><button id="all" hidden></button></div>
+<script>
+const NAMES={facebook:'Facebook',instagram:'Instagram',google:'Google',tiktok:'TikTok',youtube:'YouTube'};
+const $=id=>document.getElementById(id);
+const cards=new Map();let db,posts=[],confirmAll=0;
+const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
+const fail=e=>{$('msg').textContent='Not saved. Check your signal and tap again.';console.error(e);};
+const save=(id,data)=>db.doc('posts/'+id).update(data).then(()=>$('msg').textContent='',fail);
+const pretty=p=>new Date(p.date+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'  '+p.time;
+
+function field(p,key,text,tag){
+  const box=el(tag||'textarea',{value:p[key]||''});
+  // An edited post goes back to "waiting": only the wording you approved gets posted.
+  box.addEventListener('change',()=>save(p.id,{[key]:box.value,status:'pending'}));
+  return [el('label',{textContent:text}),box];
+}
+function build(p){
+  const c=el('div',{className:'card'}),ui={card:c,fields:{}};
+  c.append(el('h2',{textContent:pretty(p)}),el('div',{className:'nets',textContent:(p.networks||[]).map(n=>NAMES[n]||n).join(' · ')}));
+  if(p.asset){const src='/_blob/'+p.asset;
+    c.append(p.kind==='video'?el('video',{src,controls:true,playsInline:true,preload:'metadata'}):el('img',{src,alt:'Post picture'}));}
+  for(const [key,text,tag] of [['title','YouTube title','input'],['caption','Caption'],['google','Google version']]){
+    if(p[key]==null)continue;const [l,b]=field(p,key,text,tag);ui.fields[key]=b;c.append(l,b);}
+  ui.state=el('div',{className:'state'});
+  ui.yes=el('button',{className:'ok',textContent:'APPROVE',onclick:()=>save(p.id,{status:'approved'})});
+  ui.no=el('button',{textContent:'SKIP',onclick:()=>save(p.id,{status:'skipped'})});
+  ui.row=el('div',{className:'row'},ui.yes,ui.no);
+  c.append(ui.state,ui.row);return ui;
+}
+function paint(){
+  const open=posts.filter(p=>!p.done).sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id));
+  for(const [id,ui] of cards)if(!open.some(p=>p.id===id)){ui.card.remove();cards.delete(id);}
+  for(const p of open){
+    let ui=cards.get(p.id);
+    if(!ui){ui=build(p);cards.set(p.id,ui);$('list').append(ui.card);}
+    // Update in place so a box being typed in is never rebuilt.
+    for(const [k,b] of Object.entries(ui.fields))if(document.activeElement!==b)b.value=p[k]||'';
+    const s=p.status||'pending',locked=!!p.sent&&Object.keys(p.sent).length>0;
+    ui.card.className='card '+s;
+    ui.state.textContent=locked?'Scheduled':s==='approved'?'Approved':s==='skipped'?'Skipped. Will not post.':'Waiting for you';
+    ui.row.hidden=locked;for(const b of Object.values(ui.fields))b.disabled=locked;
+  }
+  const wait=open.filter(p=>(p.status||'pending')==='pending').length,ok=open.filter(p=>p.status==='approved').length;
+  $('sum').textContent=open.length?`${ok} approved, ${wait} waiting. Nothing posts unless it says Approved.`:'No posts waiting. The next week shows up here.';
+  $('all').hidden=!wait;if(wait&&!confirmAll)$('all').textContent=`APPROVE ALL ${wait} WAITING`;
+}
+$('all').onclick=async()=>{
+  if(!confirmAll){$('all').textContent='TAP AGAIN TO APPROVE ALL';confirmAll=setTimeout(()=>{confirmAll=0;paint();},4000);return;}
+  clearTimeout(confirmAll);confirmAll=0;
+  for(const p of posts.filter(p=>!p.done&&(p.status||'pending')==='pending'))await save(p.id,{status:'approved'});
+};
+(async()=>{
+  db=window.claude&&await claude.use('db');
+  if(!db){$('sum').textContent='Open this page in the Claude app, signed in, to see your posts.';return;}
+  db.collection('posts').onSnapshot(s=>{posts=s.docs.map(d=>({...d.data(),id:d.id}));paint();},fail);
+})();
+</script>

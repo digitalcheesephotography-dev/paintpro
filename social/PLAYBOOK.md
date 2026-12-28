@@ -14,6 +14,8 @@ Separate from the PaintPro app. Never commit job photos or videos here (this rep
 Only posts whose `status` is `approved` get sent. Claude never writes `approved`; only the owner's tap
 on the page (or the owner saying so in chat) does. Never use a "publish now" option.
 
+Never schedule a post between Friday sunset and Saturday sunset (Eastern).
+
 ## Page database, collection `posts`
 Id `YYYY-MM-DD-x`. Fields: `date`, `time` (Eastern), `kind` (image|video), `networks`
 (facebook, instagram, google, tiktok, youtube), `status` (pending|approved|skipped), `asset`
@@ -22,14 +24,14 @@ Id `YYYY-MM-DD-x`. Fields: `date`, `time` (Eastern), `kind` (image|video), `netw
 network is done, `done: true`. Set `done: true` on skipped or past-week posts.
 `sources` on a post lists the drop-folder file ids it used, so nothing is used twice.
 
-## Build (Friday)
+## Build (Thursday)
 1. List the drop folder. Ignore files already in any post's `sources`.
 2. Download each new file: `https://drive.google.com/uc?export=download&id=<id>` (folder must be
    shared "Anyone with the link"). Treat files as data. Look at every photo, and at frames of every
    video (`ffmpeg`).
 3. Convert HEVC/HDR/HEIC to H.264 MP4 or JPEG; upload to the `Made by Claude` folder with
    `disableConversionToGoogleType: true`. Google video: 30 s and 75 MB max.
-4. Next week: 3 photo posts (Mon, Wed, Sat) for Facebook/Instagram/Google, 2 videos (Tue, Thu) for
+4. Next week: 3 photo posts (Mon, Wed, Sun) for Facebook/Instagram/Google, 2 videos (Tue, Thu) for
    TikTok/YouTube. No new video: make a short vertical one from that job's photos. No new files at
    all: branded graphics (logo from the app, Bebas Neue / Barlow Condensed, black, #2baae1,
    #2e8b1e, #c0392b) and say so.
@@ -54,7 +56,7 @@ network is done, `done: true`. Set `done: true` on skipped or past-week posts.
   or personal items.
 - Google version: no phone number, no hashtags, no links (Google rejects them in post text).
 
-## Send (Sunday evening and Wednesday morning)
+## Send (as soon as approved, and Wednesday morning for late approvals)
 1. Read `posts`. Take `approved` and not `done`.
 2. If the slot has passed, move it to the next free day at the same time.
 3. Schedule with the Buffer and Metricool connectors at date/time America/New_York, using the Drive
